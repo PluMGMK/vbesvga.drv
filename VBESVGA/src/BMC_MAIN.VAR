@@ -28,19 +28,16 @@ CAN_CROSS_SEG           equ     00010000b
 	localW	int_remaining_pixel_count ; Flags for a partial byte
 	localW	full_byte_proc		; Routine which xlates full bytes
 	localW	partial_byte_proc	; Routine which xlates partial bytes
-        localW  some_temp               ; temp variable to save counts
+        localW  cur_int_move_count      ; temp variable to save counts
 	localW	ext_dword_adjust	; Alignment for each scan of buffer
-	localW	temp_byte_count		; Work area for conversion routines
 	localW	mono_shift_align_count	; Shift to align partial bytes
 	localD	scan_length		; length of one buffer scanline
 	localW	NextSegOff		; offset to next huge map segment
 	localW	filler_bytes		; filler bytes at segment end
 	localW	prev_offset		; lst scan offset in prev segment
-	localB	temp_bit_count		; Work area for conversion routines
 	localV	color_xlate,1024 	; Color translation table - up to 4 bytes/entry, so 256 * 4
 	localD  DeviceColorMatch	; GDI color match routine
 	localB	num_pels_per_src_byte	; number of pixels per source byte
-	localB	dl_bank
         localD  LastRGB                 ; holds the last RGB value
 
 	localW	xlocation

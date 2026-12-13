@@ -309,14 +309,14 @@ eti_might_cross_seg:
 	push	di			; Save bitmap scan start address
 	mov	cx, int_move_count	; If only a last byte exists,
 	jcxz	eti_see_about_partial	; use the normal code
-	mov	some_temp, cx		; Save full byte count
+	mov	cur_int_move_count, cx	; Save full byte count
 
 eti_looking_to_cross:
 	mov	cl, num_pels_per_src_byte ; process one byte of source
 	xor	ch,ch
         xor     bx, bx                  ; No alignment required
 	call	partial_byte_proc
-	dec	some_temp
+	dec	cur_int_move_count
 	jnz	eti_looking_to_cross
 	jmp	eti_see_about_partial	; Finish with partial byte code
 

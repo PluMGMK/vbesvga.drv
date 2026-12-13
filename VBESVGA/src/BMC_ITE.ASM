@@ -294,12 +294,12 @@ ite_might_cross_seg:
 	push	si			;Save bitmap scan start	address
 	mov	cx, int_move_count	;If only a last byte exists,
 	jcxz	ite_see_about_partial	;  use the normal code
-	mov	some_temp, cx		;Save full byte	count
+	mov	cur_int_move_count, cx	;Save full byte	count
 
 ite_looking_to_cross:
 	mov	cl, num_pels_per_src_byte ; process one byte of source
 	call	partial_byte_proc
-	dec	some_temp
+	dec	cur_int_move_count
 	jnz	ite_looking_to_cross
 	jmp	ite_see_about_partial	;Finish	with partial byte code
 
