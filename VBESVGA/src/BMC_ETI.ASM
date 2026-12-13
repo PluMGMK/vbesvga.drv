@@ -1866,13 +1866,20 @@ ce32i1p_save_byte:
 	ret
 
 ce32i1p_next_seg:
-	push	ax
+	cmp	cl,1
+	jne	@F
+	cmp	cur_int_move_count,1
+	jne	@F
+        cmp     scanline_count,1
+	je	ce32i1p_have_source
+
+@@:	push	ax
 	mov	ax, ds			; get current segment
 	add	ax, __NEXTSEG		; move on to next segment
 	mov	ds, ax
 	assumes	ds, nothing
 	pop	ax
-	jmp	ce32i1p_have_source
+	jmp	short ce32i1p_have_source
 
 copy_e32i1_partial endp
 page
@@ -2060,11 +2067,18 @@ ce16i1p_save_byte:
 	ret
 
 ce16i1p_next_seg:
-	mov	dx, ds			; get current segment
+	cmp	cl,1
+	jne	@F
+	cmp	cur_int_move_count,1
+	jne	@F
+	cmp     scanline_count,1
+	je	ce16i1p_have_source
+
+@@:	mov	dx, ds			; get current segment
 	add	dx, __NEXTSEG		; move on to next segment
 	mov	ds, dx
 	assumes	ds, nothing
-	jmp	ce16i1p_have_source
+	jmp	short ce16i1p_have_source
 
 copy_e16i1_partial endp
 
@@ -2840,13 +2854,20 @@ ce32i8done_p:
         ret
 
 ce32i8p_next_seg:
-	push	ax
+	cmp	cl,1
+	jne	@F
+	cmp	cur_int_move_count,1
+	jne	@F
+	cmp     scanline_count,1
+	je	ce32i8p_have_source
+
+@@:	push	ax
 	mov	ax, ds			; get current segment
 	add	ax, __NEXTSEG		; move on to next segment
 	mov	ds, ax
 	assumes	ds, nothing
 	pop	ax
-	jmp	ce32i8p_have_source
+	jmp	short ce32i8p_have_source
 
 
 copy_e32i8_partial	endp
@@ -2983,7 +3004,14 @@ ce16i8_next_pixel_p:
 	test	si,si
 	jnz	short ce16i8done_p
 
-	mov	ax, ds			; get current segment
+	cmp	cl,1
+	jne	@F
+	cmp	cur_int_move_count,1
+	jne	@F
+	cmp     scanline_count,1
+	je	short ce16i8done_p
+
+@@:	mov	ax, ds			; get current segment
 	add	ax, __NEXTSEG		; move on to next segment
 	mov	ds, ax
 	assumes	ds, nothing
@@ -3037,13 +3065,20 @@ ce16i8done_p:
         ret
 
 ce16i8p_next_seg:
-	push	ax
+	cmp	cl,1
+	jne	@F
+	cmp	cur_int_move_count,1
+	jne	@F
+	cmp     scanline_count,1
+	je	ce16i8p_have_source
+
+@@:	push	ax
 	mov	ax, ds			; get current segment
 	add	ax, __NEXTSEG		; move on to next segment
 	mov	ds, ax
 	assumes	ds, nothing
 	pop	ax
-	jmp	ce16i8p_have_source
+	jmp	short ce16i8p_have_source
 
 
 copy_e16i8_partial	endp
