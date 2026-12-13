@@ -242,6 +242,7 @@ ite_in_segment:
 ite_see_about_partial:
 	mov	cx, int_remaining_pixel_count  ;Process any partial byte
 	jcxz	ite_no_partial_byte
+	mov	cur_int_move_count,1	; Process one more (partial) unit
 	call	partial_byte_proc
 
 ite_no_partial_byte:
@@ -1339,47 +1340,24 @@ copy_i1e1_partial proc near
 
 copy_i1e1_partial_normal:
         lodsb
-	jmp	store_e1_with_seg_check     ; updating the selector if needed
+	jmp	store_with_seg_check     ; updating the selector if needed
 
 copy_i1e1_partial_inverted:
         lodsb
         not     al
-	jmp	store_e1_with_seg_check     ; updating the selector if needed
+	jmp	store_with_seg_check     ; updating the selector if needed
 
 copy_i1e1_partial_zeroed:
         inc     si
         sub     al      ,al
-	jmp	store_e1_with_seg_check     ; updating the selector if needed
+	jmp	store_with_seg_check     ; updating the selector if needed
 
 copy_i1e1_partial_oned:
         inc     si
         mov     al      ,0FFH
-	jmp	store_e1_with_seg_check     ; updating the selector if needed
+	jmp	store_with_seg_check     ; updating the selector if needed
 
 copy_i1e1_partial endp
-
-
-store_e1_with_seg_check proc near
-	stosb				;Save the byte
-	or	di, di			;If in the next segment
-	jz	swsc_e1_exit		   ;  then update the selector
-	ret
-;
-swsc_e1_exit:
-
-	cmp	scanline_count,1
-	je	@F
-
-	push	ax
-	mov	ax, es
-	add	ax, __NEXTSEG
-	mov	es, ax
-	assumes	es, nothing
-	pop	ax
-
-@@:     ret
-
-store_e1_with_seg_check endp
 
 
 
@@ -1515,36 +1493,10 @@ ci1e4p_10:
 	ret
 ;
 ci1e4p_dest_segx:
-	call	store_e4_with_seg_check
+	call	store_with_seg_check
 	jmp	short ci1e4p_10
 
 copy_i1e4_partial endp
-
-
-store_e4_with_seg_check proc near
-	stosb				;Save the byte
-	or	di, di			;If in the next segment
-	jz	swsc_e4_exit		   ;  then update the selector
-	ret
-;
-swsc_e4_exit:
-
-	cmp	cl,1
-	ja	@F
-	cmp	scanline_count,1
-	je	swsc_e4_x
-
-@@:	push	ax
-	mov	ax, es
-	add	ax, __NEXTSEG
-	mov	es, ax
-	assumes	es, nothing
-	pop	ax
-
-swsc_e4_x:
-	ret
-
-store_e4_with_seg_check endp
 
 
 page
@@ -1669,37 +1621,10 @@ ci1e8p_10:
 
 ci1e8p_dest_segx:
 
-	call	store_e8_with_seg_check
+	call	store_with_seg_check
 	jmp	short ci1e8p_10
 
 copy_i1e8_partial endp
-
-
-store_e8_with_seg_check proc near
-
-	stosb				;Save the byte
-        or      di, di                  ;If in the next segment
-	jz	swsc_e8_exit		;  then update the selector
-        ret
-;
-swsc_e8_exit:
-
-	cmp	cl,1
-	jne	@F
-        cmp     scanline_count,1
-	je	swsc_e8_x
-
-@@:     push    ax
-        mov     ax, es
-        add     ax, __NEXTSEG
-        mov     es, ax
-        assumes es, nothing
-        pop     ax
-
-swsc_e8_x:
-	ret
-
-store_e8_with_seg_check endp
 
 
 page
@@ -1869,41 +1794,17 @@ ci1e24p_minor_check:
 	ret
 ;
 ci1e24p_eos_check:
-	call	store_e24_with_seg_check
+	add	cl, 2			; ensure CL > 1 for first two calls!
+	call	store_with_seg_check
 	xchg	ah,al
-	call	store_e24_with_seg_check
+	dec	cl
+	call	store_with_seg_check
 	xchg	ax,bx
-	call	store_e24_with_seg_check
+	dec	cl
+	call	store_with_seg_check
 	jmp	short  ci1e24_minor_check
 
 copy_i1e24_partial endp
-
-
-store_e24_with_seg_check proc near
-
-	stosb				;Save the byte
-        or      di, di                  ;If in the next segment
-	jz	swsc_e24_exit		 ;  then update the selector
-        ret
-;
-swsc_e24_exit:
-
-	cmp	cl,1
-	jne	@F
-        cmp     scanline_count,1
-	je	swsc_e24_x
-
-@@:     push    ax
-        mov     ax, es
-        add     ax, __NEXTSEG
-        mov     es, ax
-        assumes es, nothing
-        pop     ax
-
-swsc_e24_x:
-	ret
-
-store_e24_with_seg_check endp
 
 
 page
@@ -2051,6 +1952,8 @@ ci1e32p_minor_check:
 ;
 ci1e32p_next_sel:
 	cmp	cl,1
+	jne	@F
+	cmp	cur_int_move_count,1
 	jne	@F
         cmp     scanline_count,1
 	je	ci1e32p_minor_check
@@ -2204,6 +2107,8 @@ ci1e16p_minor_check:
 ci1e16p_next_sel:
 	cmp	cl,1
 	jne	@F
+	cmp	cur_int_move_count,1
+	jne	@F
         cmp     scanline_count,1
 	je	ci1e16p_minor_check
 
@@ -2226,6 +2131,9 @@ page
 ;									     ;
 ; Entry:								     ;
 ;	ES:DI --> destination						     ;
+;	scanline_count = # scanlines left in bitmap, including current one   ;
+;	cur_int_move_count = # units left in scanline, including current one ;
+;	CL = # bytes left in unit, including the one we're storing	     ;
 ; Returns:								     ;
 ;	ES:DI --> next destination byte					     ;
 ;----------------------------------------------------------------------------;
@@ -2240,14 +2148,21 @@ store_with_seg_check proc near
 	ret
 ;
 swsc_exit:
+	cmp	scanline_count,1
+	ja	swsc_upd8_1
+	cmp	cur_int_move_count,1
+	ja	swsc_upd8_1
+	cmp	cl,1
+        je      @F
 
+swsc_upd8_1:
 	push	ax
 	mov	ax, es
 	add	ax, __NEXTSEG
 	mov	es, ax
 	assumes	es, nothing
 	pop	ax
-	ret
+@@:	ret
 
 store_with_seg_check endp
 
@@ -3148,6 +3063,13 @@ page
 
 copy_i8e24_partial proc	near
 
+	; make CX count source bytes so that store_with_seg_check doesn't
+	; erroneously think it's on the last one
+	mov	ch,cl		; single-byte operand, fine since it's <= 8
+	shl	ch,1
+	add	cl,ch
+	xor	ch,ch
+
 ci8e24p_next_pixel:
 	cmp	[lpColorInfo.sel],0
 	jnz	@F
@@ -3189,6 +3111,7 @@ ci8e24p_check_di:
 	jae	ci8e24p_next_sel
 
         stosw
+	sub	cl, 2
 	xchg	ax, bx
 	stosb
 
@@ -3198,11 +3121,13 @@ ci8e24p_loop_next:
 	ret
 
 ci8e24p_next_sel:
-	call	store_e24_with_seg_check
+	call	store_with_seg_check
 	xchg	al, ah
-	call	store_e24_with_seg_check
+	dec	cl
+	call	store_with_seg_check
 	xchg	ax, bx
-	call	store_e24_with_seg_check
+	dec	cl
+	call	store_with_seg_check
 	jmp	ci8e24p_loop_next
 
 copy_i8e24_partial endp
@@ -3374,6 +3299,8 @@ ci8e32p_loop_next:
 ci8e32p_next_sel:
 	cmp	cl,1
 	jne	@F
+	cmp	cur_int_move_count,1
+	jne	@F
         cmp     scanline_count,1
 	je	ci8e32p_loop_next
 
@@ -3381,7 +3308,7 @@ ci8e32p_next_sel:
         add     ax, __NEXTSEG
         mov     es, ax
         assumes es, nothing
-	jmp	ci8e32p_loop_next
+	jmp	short ci8e32p_loop_next
 
 copy_i8e32_partial endp
 
@@ -3545,6 +3472,8 @@ ci8e16p_loop_next:
 ci8e16p_next_sel:
 	cmp	cl,1
 	jne	@F
+	cmp	cur_int_move_count,1
+	jne	@F
         cmp     scanline_count,1
 	je	ci8e16p_loop_next
 
@@ -3552,7 +3481,7 @@ ci8e16p_next_sel:
         add     ax, __NEXTSEG
         mov     es, ax
         assumes es, nothing
-	jmp	ci8e16p_loop_next
+	jmp	short ci8e16p_loop_next
 
 copy_i8e16_partial endp
 
