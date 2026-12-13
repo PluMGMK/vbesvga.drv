@@ -254,6 +254,7 @@ eti_see_about_partial:
 	mov	cx, int_remaining_pixel_count  ; Process any partial byte
 	jcxz	eti_no_partial_byte
 	mov	bx, mono_shift_align_count ; alignment for the partial bytes
+	mov	cur_int_move_count,1	; Process one more (partial) unit
 	call	partial_byte_proc
 
 eti_no_partial_byte:
@@ -3055,7 +3056,10 @@ page
 ;   the	next destination selector (if it exists) will be loaded.	     ;
 ;									     ;
 ; Entry:								     ;
-;	DS:SI --> destination						     ;
+;	DS:SI --> source						     ;
+;	scanline_count = # scanlines left in bitmap, including current one   ;
+;	cur_int_move_count = # units left in scanline, including current one ;
+;	CL = # bytes left in unit, including the one we're loading	     ;
 ; Returns:								     ;
 ;	DS:SI --> next source byte					     ;
 ;----------------------------------------------------------------------------;
@@ -3067,12 +3071,15 @@ load_with_seg_check proc near
 
 	lodsb				; Get the byte
 ; Note:	GLM optimized following	code for most frequent case (890411)
+; PluM: is that when #128 and #132 were introduced??
 	or	si, si			; In the next segment?
 	jz	lwsc_upd8		;   Yes, update	selector
 	ret				;   No
 
 lwsc_upd8:
 	cmp	scanline_count,1
+	ja	lwsc_upd8_1
+	cmp	cur_int_move_count,1
 	ja	lwsc_upd8_1
 	cmp	cl,1
         je      @F
