@@ -1709,6 +1709,10 @@ vesa_gdi_fixup	proc near
 	cmp	[VESAMemModel],VESA_MEM_PACKED
 	je	@F
 	and	es:[si].dpRaster, NOT RC_PALETTE
+	; Games like Counting on Frank can rely on palette functions, but only
+	; check the number of colours instead of actually looking at the flag:
+	; so set the #colours to zero as well!
+	mov	es:[si].dpNumPalReg, 0
 @@:
 	; set the big font flag as appropriate
 	cmp	[??BigFontFlags],0
