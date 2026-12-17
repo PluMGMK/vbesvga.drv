@@ -170,16 +170,18 @@ oem_pen_def	ends
 ;       if bmType contains:
 ;           0           - pDevice for a BITMAP
 ;           BMTYPE_DEV  - pDevice for the device
-;           BMTYPE_DIB  - pDevice for a DIB
 ;
 
 BMTYPE_MEM      equ     0
-BMTYPE_DIB      equ     'DI'
 BMTYPE_DEV      equ     0FFFFh
 
 
 
-
+; PluM 2026-12-17: I'm not convinced this is needed anymore.
+; "ipd_enabled" is the only one that still looks relevant,
+; and it's already _commented out_ in favour of a global
+; variable. So unless I go on some anti-global-variable
+; crusade here, I think this could simply become an EQU!
 int_phys_device struc
 		db	(size BITMAP) dup (?)
 ipd_format	db	0		;Old screen format
