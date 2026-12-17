@@ -51,7 +51,6 @@ WF_CPU486       =    0008h
 ;----------------------------------------------------------------------------;
 
         externNP        RleBlt                  ; in RLD.ASM
-        externFP        FarDeviceSelectDIB      ; in DIBSEL.ASM
         externFP        StretchBlt              ; in STRETCH.ASM
 	externFP	rgb_to_ipc_seq		; in RGB2IPC.ASM
 	externFP	sum_RGB_alt_far		; in ROBJECT.ASM
