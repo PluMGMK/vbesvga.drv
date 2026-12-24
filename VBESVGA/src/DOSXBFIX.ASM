@@ -100,8 +100,8 @@ not_dosx:
 
 	; allocate a full 16k segment, i.e. four page tables, covering
 	; 4 MiB of address space
-	; 42h == GHND, 2000h == GMEM_SHARE
-	cCall	GlobalAlloc,<2042h, 1,0000h>
+	; 40h == GPTR, 2000h == GMEM_SHARE
+	cCall	GlobalAlloc,<2040h, 1,0000h>
 	test	ax,ax
 	mov	[pagetable_hdl],ax
 	jz	not_dosx
@@ -194,7 +194,7 @@ dosx_fix_int31	proc far
 	ret			; far return to CS31:IP31 w/ correct stack frame
 
 int31_pam:
-	; At this point, we know thw following:
+	; At this point, we know the following:
 	; AX	== 800h
 	; BX:CX	== physical address to map
 	; SI:DI == size of region to map
