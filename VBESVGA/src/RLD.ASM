@@ -1580,7 +1580,7 @@ adv_bank	endp
 ;       DX:AX	= physical colour
 ;	ES:DI --> colour destination
 ; Returns:
-;       None
+;	ES:DI --> next pixel
 ; Error Returns:
 ;       None
 ; Registers Preserved:
@@ -1671,13 +1671,13 @@ stos_colour3_checked	endp
 ;	CX	= number of desired pixels
 ;	ES:DI --> colour pattern destination (64*bpp bytes)
 ; Returns:
-;       None
+;	ES:DI --> moved on by CX pixels
 ; Error Returns:
 ;       None
 ; Registers Preserved:
-;       ES,DS,BP,BX,DX,SI
+;       AX,ES,DS,BP,BX,DX,SI
 ; Registers Destroyed:
-;       AX,CX,DI,FLAGS
+;       CX,DI,FLAGS
 ; Calls:
 ;       None
 ; History:
@@ -1753,9 +1753,9 @@ rep_stos_colour4_386	endp
 ;	CX	= number of desired pixels
 ;	ES:DI --> colpair pattern destination (64*bpp bytes)
 ; Returns:
-;       None
+;	ES:DI --> move
 ; Error Returns:
-;       None
+;	ES:DI --> moved on by CX pixels
 ; Registers Preserved:
 ;       ES,DS,BP
 ; Registers Destroyed:
