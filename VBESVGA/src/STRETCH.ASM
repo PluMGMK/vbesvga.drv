@@ -510,26 +510,26 @@ stretchblt_contract_first:
 	; of the src:dest ratio. We then need to *add* the frac
 	; part to the left source fraction, and *subtract* the
 	; int part from the number of scanlines to xlate.
-	mov	dx,SrcYDst_int
+	mov	cx,SrcYDst_int
 	mov	bx,SrcYDst_frac	; accumulate fraction here
-	shr	dx,1		; halve it
+	shr	cx,1		; halve it
 	rcr	bx,1		; halve it
 	add	bx,SrcY_frac	; initial position
-	adc	dx,0
+	adc	cx,0
 	sub	SrcYE_frac,bx
 stretch_contract_loop:	; this loops over dest integer scanlines
-	; at this point, we need to skip DX full src scanlines
+	; at this point, we need to skip CX full src scanlines
+	jcxz	@F
 	call	[next_src_scan]
 	inc	ret_scans
 	dec	SrcYE
-	dec	dx
-	jnz	stretch_contract_loop
-	call	[copy_scan]
-	mov	dx,SrcYDst_int
+	loop	stretch_contract_loop
+@@:	call	[copy_scan]
+	mov	cx,SrcYDst_int
 	mov	bx,SrcYDst_frac
 	sub	SrcYE_frac,bx
-	adc	dx,0
-	dec	dx		; because SI is @ scanline n+1
+	adc	cx,0
+	dec	cx		; because SI is @ scanline n+1
 	dec	DstYE
 	jnz	stretch_contract_loop
 stretch_y_contract_exit:
@@ -1123,9 +1123,9 @@ stretch_copy_scan ENDP
 ;   Error Returns:
 ;       None
 ;   Registers Preserved:
-;       ES,DI,BP
+;       ES,DI,BX,CX,BP
 ;   Registers Destroyed:
-;       AX,BX,CX,DX,SI,flags
+;       AX,DX,SI,flags
 ;   Calls:
 ;       None
 ;   History:
