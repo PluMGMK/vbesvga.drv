@@ -444,7 +444,7 @@ time_to_stretch:
 	jmp	short stretched
 
 stretch_not1y1:
-	cmp	DstXSrc_int,0
+	cmp	DstYSrc_int,0
 	jnz	@F
 	call	stretch_y_contract
 	jmp	short stretched
