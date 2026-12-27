@@ -781,10 +781,16 @@ copy_scan_widen:
 	; deal with the first fractional pixel, if any
 	mov	ax,SrcX_frac
 	neg	ax
-	jz	@F
+	jz	copy_scan_widen_done_first
 	sub	bx,ax
 	sbb	cx,0	; total integer src pixels to do
-	push	cx
+	jnc	@F
+	; if this carried, it means that the initial fractional pixel
+	; is MORE THAN enough, so zero out everything!
+	add	ax,bx	; restrict AX to SrcXE_frac
+	xor	bx,bx
+	mov	cx,bx
+@@:	push	cx
 	mov	cx,ax
 	mul	DstXSrc_frac
 	mov	ax,cx
@@ -798,9 +804,13 @@ copy_scan_widen:
 	call	[rep_stos_pixel]
 	pop	ax
 	pop	cx
-@@:	; at this point, AX is zero if there was no initial fractional src pixel
+copy_scan_widen_done_first:
+	; at this point, AX is zero if there was no initial fractional src pixel
 	; otherwise it is the accumulated fractional dest pixel!
 	push	bx	; save fractional source pixel count
+	; CX can also be zero, if there was only a fractional pixel to do in the
+	; first place!
+	jcxz	copy_scan_widen_last
 	mov	bx,ax	; accumulate dest pixel fraction here
 copy_scan_widen_loop:	; this loops over source integer pixels
 	call	[lods_pixel]
@@ -811,7 +821,7 @@ copy_scan_widen_loop:	; this loops over source integer pixels
 	call	[rep_stos_pixel]
 	pop	cx
 	loop	copy_scan_widen_loop
-
+copy_scan_widen_last:
 	; deal with any remaining fractional source pixel
 	pop	cx
 	jcxz	@F
@@ -880,10 +890,16 @@ copy_scan_nediw:
 	; deal with the first fractional pixel, if any
 	mov	ax,SrcX_frac
 	neg	ax
-	jz	@F
+	jz	copy_scan_nediw_done_first
 	sub	bx,ax
 	sbb	cx,0	; total integer src pixels to do
-	push	cx
+	jnc	@F
+	; if this carried, it means that the initial fractional pixel
+	; is MORE THAN enough, so zero out everything!
+	add	ax,bx	; restrict AX to SrcXE_frac
+	xor	bx,bx
+	mov	cx,bx
+@@:	push	cx
 	mov	cx,ax
 	mul	DstXSrc_frac
 	mov	ax,cx
@@ -897,9 +913,13 @@ copy_scan_nediw:
 	call	[rep_stos_pixel_reverse]
 	pop	ax
 	pop	cx
-@@:	; at this point, AX is zero if there was no initial fractional src pixel
+copy_scan_nediw_done_first:
+	; at this point, AX is zero if there was no initial fractional src pixel
 	; otherwise it is the accumulated fractional dest pixel!
 	push	bx	; save fractional source pixel count
+	; CX can also be zero, if there was only a fractional pixel to do in the
+	; first place!
+	jcxz	copy_scan_nediw_last
 	mov	bx,ax	; accumulate dest pixel fraction here
 copy_scan_nediw_loop:	; this loops over source integer pixels
 	call	[lods_pixel]
@@ -910,7 +930,7 @@ copy_scan_nediw_loop:	; this loops over source integer pixels
 	call	[rep_stos_pixel_reverse]
 	pop	cx
 	loop	copy_scan_nediw_loop
-
+copy_scan_nediw_last:
 	; deal with any remaining fractional source pixel
 	pop	cx
 	jcxz	@F
