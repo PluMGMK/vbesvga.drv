@@ -572,6 +572,14 @@ stretchblt_expand_first:
 	jz	stretch_expand_first_done
 	sub	SrcYE_frac,ax
 	sbb	SrcYE,0	; total integer src scanlines to do
+	jnc	@F
+	; if this carried, it means that the initial fractional scanline
+	; is MORE THAN enough, so zero out everything!
+	add	ax,SrcYE_frac	; restrict AX to SrcYE_frac
+	xor	bx,bx
+	mov	SrcYE_frac,bx
+	mov	SrcYE,bx
+@@:
 	mov	cx,ax
 	mul	DstYSrc_frac
 	mov	ax,cx
@@ -580,7 +588,14 @@ stretchblt_expand_first:
 	add	ax,cx	; total fractional dest scanline from fractional src scanline
 	adc	dx,0	; total full dest scanline from fractional src scanline
 	push	ax
-	push	dx
+	; if this fractional src scanline doesn't even amount to a single dest
+	; scanline, then just forget about it...
+	jnz	@F
+	call	[next_src_scan]
+	jmp	short stretch_expand_first_pop
+	xor	dx,dx
+
+@@:	push	dx
 	call	[copy_scan]
 	dec	DstYE
 	inc	ret_scans
@@ -602,6 +617,8 @@ stretchblt_expand_first:
 	dec	DstYE
 	dec	dx
 	jnz	@B
+	mov	cx,ds
+	mov	bx,si
 	pop	si
 	pop	ds
 stretch_expand_first_pop:
@@ -609,19 +626,29 @@ stretch_expand_first_pop:
 stretch_expand_first_done:
 	; at this point, AX is zero if no initial fractional src scanline
 	; otherwise it is the accumulated fractional dest scanline!
-	mov	bx,ax	; accumulate dest scanline fraction here
+	xchg	bx,ax	; accumulate dest scanline fraction in BX
+	cmp	SrcYE,0
+	jz	stretch_expand_last
 stretch_expand_loop:	; this loops over source integer scanlines
 	push	bx
 	call	[copy_scan]
 	mov	ax,bx
 	pop	bx
-	dec	DstYE
 	inc	ret_scans
+	dec	DstYE
+	; if DstYE gets to zero before we're done, then we stop immediately -
+	; otherwise we march off the end of the buffer, and crash...
+	jz	j_stretch_y_expand_exit
 	mov	dx,DstYSrc_int
 	add	bx,DstYSrc_frac
 	adc	dx,0
 	dec	dx
 	jz	stretch_expand_loop_adv
+	; make sure DstYE doesn't get to zero before DX
+	cmp	dx,DstYE
+	jb	@F
+	mov	dx,DstYE
+@@:
 	push	ds
 	push	si
 	mov	ds,cx
@@ -637,16 +664,29 @@ stretch_expand_loop:	; this loops over source integer scanlines
 	dec	DstYE
 	dec	dx
 	jnz	@B
+	mov	cx,ds
+	mov	ax,si
 	pop	si
 	pop	ds
 stretch_expand_loop_adv:
 	dec	SrcYE
 	jnz	stretch_expand_loop
 stretch_expand_last:
+	mov	bx,ax	; save SI from the previous loop
 	; deal with any remaining fractional source scanline
-	mov	cx,SrcYE_frac
-	jcxz	stretch_y_expand_exit
-	mov	ax,cx
+	mov	ax,SrcYE_frac
+	test	ax,ax
+	jnz	@F
+	; nothing left in the source, but have we fallen short of filling the
+	; destination buffer?
+	mov	dx,DstYE
+	test	dx,dx
+	mov	ax,bx
+	jnz	stretch_expand_final_repeat
+j_stretch_y_expand_exit:
+	jmp	short stretch_y_expand_exit
+
+@@:	mov	cx,ax
 	mul	DstYSrc_frac
 	mov	ax,cx
 	mov	cx,dx	; fractional dest scanline from fractional src scanline
@@ -655,13 +695,19 @@ stretch_expand_last:
 	adc	dx,0	; total full dest scanline from fractional src scanline
 	add	bx,ax	; accumulate the last fractional dest scanline
 	adc	dx,0	; total full dest scanline from fractional src scanline
+	; if this fractional src scanline doesn't even amount to a single dest
+	; scanline, then just forget about it...
+	jz	stretch_y_expand_exit
 	push	dx
 	call	[copy_scan]
 	pop	dx
-	dec	DstYE
 	inc	ret_scans
 	dec	dx
+	; if DstYE gets to zero before DX, then we stop immediately -
+	; otherwise we march off the end of the buffer, and crash...
+	dec	DstYE
 	jz	stretch_y_expand_exit
+stretch_expand_final_repeat:
 	push	ds
 	push	si
 	mov	ds,cx
@@ -674,8 +720,12 @@ stretch_expand_last:
 	sub	si,bx
 	sub	di,bx
 	call	[next_int_scan]
-	dec	DstYE
 	dec	dx
+	; swap the order here: we want to set ZF based on DstYE, not DX,
+	; because this means we fill in exactly as many remaining scanlines
+	; as are needed, instead of overshooting (crash) or leaving some
+	; blank (artefact)!
+	dec	DstYE
 	jnz	@B
 	pop	si
 	pop	ds
