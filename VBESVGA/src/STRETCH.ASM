@@ -1845,6 +1845,14 @@ ifdef   EXCLUSION
         mov     si,SrcXE
         mov     di,SrcYE
 
+	; exclude fractional pixels also
+	cmp	SrcXE_frac,1		;Set CF iff SrcXE_frac == 0
+	cmc				;Complement CF
+	adc	si,0			;Increment SI iff SrcXE_frac != 0
+	cmp	SrcYE_frac,1
+	cmc
+	adc	di,0
+
         add     si,cx                   ;Set right
         add     di,dx                   ;Set bottom
 
