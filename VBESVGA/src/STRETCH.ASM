@@ -439,8 +439,9 @@ time_to_stretch:
 	jz	stretch_not1y1
 
 @@:	call	[copy_scan]
-	dec	DstYE
 	inc	ret_scans
+	dec	SrcYE
+	dec	DstYE
 	jnz	@B
 	jmp	short stretched
 
@@ -1119,6 +1120,7 @@ stretch_copy_scan ENDP
 ;
 ;   Entry:
 ;       ds:si   --> *beginning* of current source scan
+;	SrcYE	= # source scans left, *including* current one
 ;   Returns:
 ;       ds:si   --> advanced to begining of next scan
 ;   Error Returns:
@@ -1173,11 +1175,11 @@ next_src_scan_bitmap_inc:
         ret
 
 next_src_scan_bitmap_inc_wrap:
-        cmp     SrcYE,0
-        jz      next_src_scan_bitmap_exit
+        cmp     SrcYE,1
+        jbe     next_src_scan_bitmap_exit
         add     si,bmSrc.bmFillBytes
         mov     ax,ds
-        add     ax,__AHINCR
+        add     ax,bmSrc.bmSegmentIndex
         mov     ds,ax
         ret
 
@@ -1187,11 +1189,11 @@ next_src_scan_bitmap_dec:
         ret
 
 next_src_scan_bitmap_dec_wrap:
-        cmp     SrcYE,0
-        jz      next_src_scan_bitmap_exit
+        cmp     SrcYE,1
+        jbe     next_src_scan_bitmap_exit
         sub     si,bmSrc.bmFillBytes
         mov     ax,ds
-        sub     ax,__AHINCR
+        sub     ax,bmSrc.bmSegmentIndex
         mov     ds,ax
 
 next_src_scan_bitmap_exit:
@@ -1207,6 +1209,7 @@ next_src_scan_bitmap ENDP
 ;
 ;   Entry:
 ;       es:di   --> *beginning* of current intermediate scan
+;	DstYE	= # intermediate scans left, *including* current one
 ;   Returns:
 ;       es:di   --> advanced to begining of next scan
 ;   Error Returns:
@@ -1236,11 +1239,11 @@ next_int_scan_inc:
         ret
 
 next_int_scan_inc_wrap:
-        cmp     DstYE,0
-        jz      next_int_scan_exit
+        cmp     DstYE,1
+        jbe     next_int_scan_exit
         add     di,bmInt.bmFillBytes
         mov     ax,es
-        add     ax,__AHINCR
+        add     ax,bmInt.bmSegmentIndex
         mov     es,ax
         ret
 
@@ -1250,11 +1253,11 @@ next_int_scan_dec:
         ret
 
 next_int_scan_dec_wrap:
-        cmp     DstYE,0
-        jz      next_int_scan_exit
+        cmp     DstYE,1
+        jbe     next_int_scan_exit
         sub     di,bmInt.bmFillBytes
         mov     ax,es
-        sub     ax,__AHINCR
+        sub     ax,bmInt.bmSegmentIndex
         mov     es,ax
 
 next_int_scan_exit:
