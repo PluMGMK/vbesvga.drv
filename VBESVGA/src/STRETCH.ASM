@@ -1517,7 +1517,7 @@ stretch_init PROC NEAR
 stretch_clip_Y_top:
         mov     ax,[si].top
         sub     ax,DstY
-	jbe	stretch_clip_Y_bottom	; below/equal => no more clipping at top
+	jle	stretch_clip_Y_bottom	; less/equal => no more clipping at top
 	add	DstY,ax
 	sub	DstYE,ax
 	xor	bx,bx
@@ -1542,7 +1542,7 @@ stretch_clip_Y_bottom:
         mov     ax,DstY
         add     ax,DstYE
         sub     ax,[si].bottom
-	jbe	stretch_clip_X_left	; below/equal => no more clip at bottom
+	jle	stretch_clip_X_left	; less/equal => no more clip at bottom
 	sub	DstYE,ax
 	xor	bx,bx
 	test	gl_flag0,F0_1Y1 	; can we skip the awkward calculations?
@@ -1565,7 +1565,7 @@ stretch_clip_Y_bottom:
 stretch_clip_X_left:
         mov     ax,[si].left
         sub     ax,DstX
-	jbe	stretch_clip_X_right	; below/equal => no more clip at left
+	jle	stretch_clip_X_right	; less/equal => no more clip at left
 	add	DstX,ax
 	sub	DstXE,ax
 	xor	bx,bx
@@ -1590,7 +1590,7 @@ stretch_clip_X_right:
         mov     ax,DstX
         add     ax,DstXE
         sub     ax,[si].right
-	jbe	stretch_clipping_done	; below/equal => no more clip at right
+	jle	stretch_clipping_done	; less/equal => no more clip at right
 	sub	DstXE,ax
 	xor	bx,bx
 	test	gl_flag0,F0_1X1 	; can we skip the awkward calculations?
