@@ -1642,6 +1642,7 @@ stretch_clipping_done:
 	; if DX is zero, SegmentIndex will be zero, indicating
 	; small bitmap
 	mov	bmInt.bmSegmentIndex,dx
+	mov	bmInt.bmFillBytes,dx
 	; assume all scanlines fit in a single segment
 	mov	bmInt.bmScanSegment,cx
 	jz	@F
