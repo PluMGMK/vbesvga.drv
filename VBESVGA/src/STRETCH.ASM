@@ -273,8 +273,9 @@ cBegin
 @@:	mov	cx,ax
 	cmp	ax,bx
 	jne	@F
+	mov	DstXSrc_int,1	;set this to avoid selecting wrong copy_scan
 	or	gl_flag0,F0_1X1	;mark 1:1 in x-direction
-	jmp	xratios_done	;we won't need the scale factor
+	jmp	xratios_done	;we won't need the fractional scale factor
 
 @@:     xor     dx,dx           ;Calculate scale factor
         div     bx
@@ -1827,7 +1828,8 @@ stretch_init_done_xlat:
         and     dl,CP_NARROW
 
 	mov	bl,gl_flag0
-        and     bl,CP_NARROW+CP_1_1+CP_MIRROR
+        and     bl,CP_1_1+CP_MIRROR
+	or	bl,dl
 	mov	ax,copy_scan_functions[bx]
         mov     copy_scan,ax
 
