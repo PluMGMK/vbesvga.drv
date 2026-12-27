@@ -972,7 +972,7 @@ copy_scan_ident:
 	; do the bit in this bank...
 	mov	cx,si
 	neg	cx
-	shr	cx,2
+	shr	cx,1
 	rep	movsw
 	; then move onto next bank
 	inc	src_bank
@@ -981,7 +981,7 @@ copy_scan_ident:
 	; and do the rest
 	mov	cx,ax
 @@:
-	shr	cx,2
+	shr	cx,1
 	rep	movsw
 
 	sub	di,bx
