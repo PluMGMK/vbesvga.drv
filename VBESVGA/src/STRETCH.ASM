@@ -597,6 +597,7 @@ stretchblt_expand_first:
 
 @@:	push	dx
 	call	[copy_scan]
+	mov	ax,bx
 	dec	DstYE
 	inc	ret_scans
 	pop	dx
@@ -638,7 +639,7 @@ stretch_expand_loop:	; this loops over source integer scanlines
 	dec	DstYE
 	; if DstYE gets to zero before we're done, then we stop immediately -
 	; otherwise we march off the end of the buffer, and crash...
-	jz	j_stretch_y_expand_exit
+	jz	stretch_expand_last
 	mov	dx,DstYSrc_int
 	add	bx,DstYSrc_frac
 	adc	dx,0
@@ -672,46 +673,25 @@ stretch_expand_loop_adv:
 	dec	SrcYE
 	jnz	stretch_expand_loop
 stretch_expand_last:
-	mov	bx,ax	; save SI from the previous loop
-	; deal with any remaining fractional source scanline
-	mov	ax,SrcYE_frac
-	test	ax,ax
-	jnz	@F
-	; nothing left in the source, but have we fallen short of filling the
-	; destination buffer?
-	mov	dx,DstYE
-	test	dx,dx
-	mov	ax,bx
-	jnz	stretch_expand_final_repeat
-j_stretch_y_expand_exit:
-	jmp	short stretch_y_expand_exit
-
-@@:	mov	cx,ax
-	mul	DstYSrc_frac
-	mov	ax,cx
-	mov	cx,dx	; fractional dest scanline from fractional src scanline
-	mul	DstYSrc_int
-	add	ax,cx	; total fractional dest scanline from fractional src scanline
-	adc	dx,0	; total full dest scanline from fractional src scanline
-	add	bx,ax	; accumulate the last fractional dest scanline
-	adc	dx,0	; total full dest scanline from fractional src scanline
-	; if this fractional src scanline doesn't even amount to a single dest
-	; scanline, then just forget about it...
+	; at this point, we may need to finish filling the dest buffer
+	cmp	DstYE,0
 	jz	stretch_y_expand_exit
-	push	dx
+
+	; if we have any nominal fractional source scanline left, then copy
+	; a new scanline from the source bitmap - otherwise, just repeat the
+	; last one we copied!
+	cmp	SrcYE_frac,0
+	jz	stretch_expand_final_repeat
 	call	[copy_scan]
-	pop	dx
+	mov	ax,bx
 	inc	ret_scans
-	dec	dx
-	; if DstYE gets to zero before DX, then we stop immediately -
-	; otherwise we march off the end of the buffer, and crash...
 	dec	DstYE
 	jz	stretch_y_expand_exit
 stretch_expand_final_repeat:
 	push	ds
 	push	si
 	mov	ds,cx
-	mov	si,bx
+	mov	si,ax
 	mov	bx,bmInt.bmWidthBytes
 @@:
 	mov	cx,bx
@@ -720,11 +700,6 @@ stretch_expand_final_repeat:
 	sub	si,bx
 	sub	di,bx
 	call	[next_int_scan]
-	dec	dx
-	; swap the order here: we want to set ZF based on DstYE, not DX,
-	; because this means we fill in exactly as many remaining scanlines
-	; as are needed, instead of overshooting (crash) or leaving some
-	; blank (artefact)!
 	dec	DstYE
 	jnz	@B
 	pop	si
