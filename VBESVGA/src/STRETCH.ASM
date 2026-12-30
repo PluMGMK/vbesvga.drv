@@ -1912,7 +1912,9 @@ stretch_init_done_xlat:
 	mov	ax,lods_pixel_functions[bx]
 	mov	lods_pixel,ax
 
-	xor	bl,bl			; decreasing is not a thing for now...
+	mov	bl,gl_flag0
+	shr	bl,2			; move Y flags into X flag posn
+        and     bl,CP_MIRROR
 	mov	ax,next_int_scan_functions[bx]
         mov     next_int_scan,ax
 
